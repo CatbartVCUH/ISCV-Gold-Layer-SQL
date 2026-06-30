@@ -1,94 +1,134 @@
-WITH study_image_cnt (                                       ---Image count performed by PerformedProcedureID from [DataMining].[dbo].[Images]
+WITH 
+/* ============================================================
+   CTE Name   : study_image_cnt
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Image count performed by PerformedProcedureID.
+   ============================================================ */
+study_image_cnt (                                       
 		PerformedProcedureID
 		, Image_Count
 	) as (
 	SELECT IRPT.PerformedProcedureID                              
 	  ,count(IRPT.ImageInstanceUID) as UID_CNT
-  FROM [DataMining].[dbo].[Images] IRPT
+  FROM [ISCV_DATAMININGSL].[dbo].[Images] IRPT
   WHERE IRPT.DICOMStudyId IN ('VCUHS', 'CMH', 'SP', 'COCR')
 	AND (
 		(CAST(IRPT.SeriesNumber as INT) > 0 AND IRPT.ImageDescription != 'NULL')
 		OR (LEN(RTRIM(IRPT.SeriesNumber)) = 4)
 		)
-  GROUP BY IRPT.PerformedProcedureID                         ---End of Image count
-), study_end_date (                                          ---Performed procedure end date by PerformedProcedureID from [DataMining].[dbo].[Images]
+  GROUP BY IRPT.PerformedProcedureID                        
+/* ============================================================
+   CTE Name   : study_end_date
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Performed procedure end date by PerformedProcedureID.
+   ============================================================ */
+), study_end_date (                                         
 	PerformedProcedureID
 	, ProcedureEndDate
 	) as (
 	SELECT IRPT.[PerformedProcedureID]
 		,max(AINS.AcquisitionDateTime) AS ProcedureEndDate
-	FROM [DataMining].[dbo].[Images] IRPT
-		, [Echo].[dbo].[A_Instance] AINS
+	FROM [ISCV_DATAMININGSL].[dbo].[Images] IRPT
+		, [ISCV_ECHOSL].[dbo].[A_Instance] AINS
 	WHERE IRPT.ImageInstanceUID = AINS.SOPInstanceUID
---	 AND IRPT.DICOMStudyId IN ('VCUHS', 'CMH', 'SP', 'COCR')
 	 AND (
 		(CAST(IRPT.SeriesNumber as INT) > 0 AND IRPT.ImageDescription != 'NULL')
 		OR (LEN(RTRIM(IRPT.SeriesNumber)) = 4)
 		)
---	 AND IRPT.ImageNumber IS NOT NULL
-	GROUP BY IRPT.PerformedProcedureID                      ---End of Performed procedure end date
-), last_image_date (                                        ---Last Image Date by PerformedProcedureID  from [DataMining].[dbo].[Images] 
+	GROUP BY IRPT.PerformedProcedureID                     
+/* ============================================================
+	CTE Name   : last_image_date
+	Author     : Catherine Bartholomew
+	Created On : 2026-06-29
+	Purpose    : Last Image Date by PerformedProcedureID.
+	============================================================ */
+), last_image_date (                                         
 	PerformedProcedureID
 	, LastStudyImageDate
 	) as (
 	SELECT IRPT.[PerformedProcedureID]
 		,max(AINS.AcquisitionDateTime) AS LastStudyImageDate
-	FROM [DataMining].[dbo].[Images] IRPT
-		, [Echo].[dbo].[A_Instance] AINS
+	FROM [ISCV_DATAMININGSL].[dbo].[Images] IRPT
+		, [ISCV_ECHOSL].[dbo].[A_Instance] AINS
 	WHERE IRPT.ImageInstanceUID = AINS.SOPInstanceUID
---	 AND IRPT.DICOMStudyId IN ('VCUHS', 'CMH', 'SP', 'COCR')
 	 AND (
 		(CAST(IRPT.SeriesNumber as INT) > 0 AND IRPT.ImageDescription != 'NULL')
 		OR (LEN(RTRIM(IRPT.SeriesNumber)) = 4)
 		)
 	 AND IRPT.ImageNumber IS NOT NULL
-	GROUP BY IRPT.PerformedProcedureID                     ---End of Last Image Date
-), first_image_date (                                      ---First Image Date by PerformedProcedureID from [DataMining].[dbo].[Images] 
+	GROUP BY IRPT.PerformedProcedureID                     
+/* ============================================================
+   CTE Name   : first_image_date
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : First Image Date by PerformedProcedureID.
+   ============================================================ */
+), first_image_date (                                     
 	PerformedProcedureID
 	, FirstStudyImageDate
 	) as (
 	SELECT IRPT.[PerformedProcedureID]
-		,min(AINS.AcquisitionDateTime) AS FirstStudyImageDate
-	FROM [DataMining].[dbo].[Images] IRPT
-		, [Echo].[dbo].[A_Instance] AINS
+	FROM [ISCV_DATAMININGSL].[dbo].[Images] IRPT
+		, [ISCV_ECHOSL].[dbo].[A_Instance] AINS
 	WHERE IRPT.ImageInstanceUID = AINS.SOPInstanceUID
---	 AND IRPT.DICOMStudyId IN ('VCUHS', 'CMH', 'SP', 'COCR')
 	 AND (
 		(CAST(IRPT.SeriesNumber as INT) > 0 AND IRPT.ImageDescription != 'NULL')
 		OR (LEN(RTRIM(IRPT.SeriesNumber)) = 4)
 		)
 	 AND IRPT.ImageNumber IS NOT NULL
-	GROUP BY IRPT.PerformedProcedureID                     ---End of First Image Date
-), system_images_count (                                   ---Count of system images taken by StudyID from [Echo].[dbo].[Img_RPT]
+	GROUP BY IRPT.PerformedProcedureID                     
+/* ============================================================
+   CTE Name   : system_images_count
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Count of system images taken by StudyID from vW [Echo].[dbo].[Img_RPT]
+   ============================================================ */
+), system_images_count (                                   
 		PerformedProcedureID
 		, Total_Images_Taken
 	) as (
 	SELECT DIR.[StudyId]
       , MAX(CAST(DIR.[ImageNumber] as INT)) Total_Images_Taken
-	FROM [Echo].[dbo].[Image_Rpt] DIR
+	FROM [ISCV_ECHOSL].[dbo].[Image_Rpt] DIR
 	WHERE DIR.ImageNumber is not NULL
-
-	GROUP By DIR.[StudyId]                                ---End of Count of system images taken
-), total_images_count (                                   ---Total Count of images by PerformedProcedureID from [Datamining].[dbo].[Images]
+	GROUP By DIR.[StudyId]                              
+/* ============================================================
+   CTE Name   : total_images_count
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Total Count of images by PerformedProcedureID
+   ============================================================ */
+), total_images_count (                                   
 		PerformedProcedureID
 		, Total_Image_Cnt
 	) as (
 	SELECT IRPT.PerformedProcedureID
 	,count(IRPT.ImageInstanceUID) as Total_Images
-  FROM [DataMining].[dbo].[Images] IRPT
---  WHERE IRPT.DICOMStudyId IN ('VCUHS', 'CMH', 'SP', 'COCR')
-
-  GROUP BY IRPT.PerformedProcedureID                     ---End of Total count of system images
-)
-, Report1_Signed (                                       ---Reports signed date from [Datamining].[dbo].[EchoReports]
+  FROM [ISCV_DATAMININGSL].[dbo].[Images] IRPT
+  GROUP BY IRPT.PerformedProcedureID                    
+/* ============================================================
+   CTE Name   : Report1_Signed
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Reports signed date from [Datamining].[dbo].[EchoReports]
+   ============================================================ */
+), Report1_Signed (                                       
 		PerformedProcedureID
 		, ReportSignedDate
 	) as (
 	SELECT DISTINCT [PerformedProcedureID]
 		,[LastChangedDateTime]
-	FROM [DataMining].[dbo].[EchoReports] ER
-	WHERE ER.ReportVersion = 1                           ---End of reports signed date
-), Ejection_Fraction (	                                 ---AuxiliaryText (EjectionFraction) by FindCode from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+	FROM [ISCV_DATAMININGSL].[dbo].[EchoReports] ER
+	WHERE ER.ReportVersion = 1                          
+/* ============================================================
+   CTE Name   : Ejection_Fraction
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : AuxiliaryText (EjectionFraction) by FindCode from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+   ============================================================ */
+), Ejection_Fraction (	                                 
 		PerformedProcedureID
 		, EF_ReportVersion
 		, EF_FindingCode
@@ -98,8 +138,8 @@ WITH study_image_cnt (                                       ---Image count perf
 		, AR.ReportVersion
 		,ARF.FindingCode
 		,ARF.[AuxiliaryText] as Prelim_EjectionFraction
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
@@ -116,8 +156,14 @@ WITH study_image_cnt (                                       ---Image count perf
 			, 'OR-0025'
 			, 'ACV-0356'
 			, 'ACV-0357'
-			)                                            ---End of AuxiliaryText (EjectionFraction) by FindCode
-), Crit_Finding_Date (                                   ---Critical Finding Date/Time from [Echo].[dbo].[A_Report], [dbo].[A_ReportFinding], [dbo].[D_FindingCode]
+			)                                           
+/* ============================================================
+   CTE Name   : Crit_Finding_Date
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Critical Finding Date/Time from [ISCV_ECHOSL].[dbo].[A_Report], [ISCV_ECHOSL].[dbo].[A_ReportFinding], [ISCV_ECHOSL].[dbo].[D_FindingCode]
+   ============================================================ */
+), Crit_Finding_Date (                                  
 		PerformedProcedureID
 		, CritFinding_RptAtLbl
 		, CritFinding_RptAtVal
@@ -125,17 +171,23 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		,DFC.FindingCodeText as CritFinding_RptAtLbl
 		,ARF.[AuxiliaryText] as CritFinding_RptAtVal
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
+		, [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('ACV-0466','SC-054')
 		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'       ---End of Critical Finding Date/Time
-), Crit_Finding_MD (                                     ---Critical Finding with MD from [Echo].[dbo].[A_Report], [dbo].[A_ReportFinding], [dbo].[D_FindingCode]
+		AND DFC.CodingScheme != 'PROFILE TO MOVE_'       
+/* ============================================================
+   CTE Name   : Crit_Finding_MD
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Critical Finding with MD from [ISCV_ECHOSL].[dbo].[A_Report], [ISCV_ECHOSL].[dbo].[A_ReportFinding], [ISCV_ECHOSL].[dbo]..[D_FindingCode]
+   ============================================================ */
+), Crit_Finding_MD (                                     
 		PerformedProcedureID
 		, CritFinding_MDLbl
 		, CritFinding_MDVal
@@ -143,17 +195,23 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]                                
 		,DFC.FindingCodeText as CritFinding_MDLbl
 		,ARF.[AuxiliaryText] as CritFinding_MDVal
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
+		, [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('ACV-0468','SC-056')
 		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'       ---End of Critical Finding with MD 
-), Crit_Finding_Rslt (                                   ---Critical Finding Results Date/Time from [Echo].[dbo].[A_Report], [dbo].[A_ReportFinding], [dbo].[D_FindingCode] 
+		AND DFC.CodingScheme != 'PROFILE TO MOVE_'       
+/* ============================================================
+   CTE Name   : Crit_Finding_Rslt
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Critical Finding Results Date/Time
+   ============================================================ */
+), Crit_Finding_Rslt (                                   
 		PerformedProcedureID
 		, CritFinding_RsltAtLbl
 		, CritFinding_RsltAtVal
@@ -161,17 +219,23 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		,DFC.FindingCodeText as CritFinding_AckAtLbl
 		,ARF.[AuxiliaryText] as CritFinding_AckAtVal
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
+		, [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('ACV-0467','SC-055')
 		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'        ---End of Critical Finding Results
-), Crit_Finding_NoComm (                                  ---Critical Finding No Contact from [Echo].[dbo].[A_Report], [dbo].[A_ReportFinding], [dbo].[D_FindingCode]
+		AND DFC.CodingScheme != 'PROFILE TO MOVE_'       
+/* ============================================================
+   CTE Name   : Crit_Finding_NoComm
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Critical Finding No Contact
+   ============================================================ */
+), Crit_Finding_NoComm (                                 
 		PerformedProcedureID
 		, CritFinding_NoContactLbl
 		, CritFinding_NoContactVal
@@ -179,17 +243,23 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		,DFC.FindingCodeText as CritFinding_NoContactLbl
 		,ARF.[AuxiliaryText] as CritFinding_NoContactVal
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
+		, [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('ACV-0469','SC-053')
 		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'         ---End of Critical Finding No Contact
-), TEE_Assist (                                            ---Teaching TEE Assisting Sonographer from [Echo].[dbo].[A_Report], [dbo].[A_ReportFinding], [dbo].[D_FindingCode]
+		AND DFC.CodingScheme != 'PROFILE TO MOVE_'        
+/* ============================================================
+   CTE Name   : TEE_Assist
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Teaching TEE Assisting Sonographer
+   ============================================================ */
+), TEE_Assist (                                            
 	PerformedProcedureID
 	, AssistTEE_FC
 	, AssistTEE_Lbl
@@ -199,17 +269,23 @@ WITH study_image_cnt (                                       ---Image count perf
 		, ARF.FindingCode
 		,DFC.FindingCodeText as TeachingTEE_Lbl
 		,ARF.[AuxiliaryText] as TeachingTEE_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
+		, [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('SU-0378', 'SU-0403', 'ACV-0641')
 		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'         ---End of Teaching TEE Assisting Sonographer
-), Teaching_Sono (                                         ---Teaching TEE Sonographer from [Echo].[dbo].[A_Report], [dbo].[A_ReportFinding], [dbo].[D_FindingCode]
+		AND DFC.CodingScheme != 'PROFILE TO MOVE_'         
+/* ============================================================
+   CTE Name   : Teaching_Sono
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Teaching TEE Sonographer
+   ============================================================ */
+), Teaching_Sono (                                         
 	PerformedProcedureID
 	, TeachSono_FC
 	, TeachSono_Lbl
@@ -219,37 +295,49 @@ WITH study_image_cnt (                                       ---Image count perf
 		, ARF.FindingCode
 		,DFC.FindingCodeText as TeachingTEE_Lbl
 		,ARF.[AuxiliaryText] as TeachingTEE_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
+		, [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('SU-0379', 'SU-0404', 'ACV-0640')
 		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'           ---End of Teaching TEE Sonographer
+		AND DFC.CodingScheme != 'PROFILE TO MOVE_'          
+/* ============================================================
+   CTE Name   : TTE_Assist
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Teaching TEE Assisting Sonographer
+   ============================================================ */
 ), TTE_Assist (
 	PerformedProcedureID
 	, AssistTTE_FC
 	, AssistTTE_Lbl
 	, AssistTTE_Val
 	) as (
-	SELECT AR.[StudyIdk]                                     ---Teaching TEE Assisting Sonographer from [Echo].[dbo].[A_Report], [dbo].[A_ReportFinding], [dbo].[D_FindingCode]
+	SELECT AR.[StudyIdk]                                     
 		, ARF.FindingCode
 		,DFC.FindingCodeText as TeachingTEE_Lbl
 		,ARF.[AuxiliaryText] as TeachingTEE_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
+		, [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('SU-0380', 'SU-0405', 'ACV-0639')
 		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'           ---End of Teaching TEE Assisting Sonographer
-), Assist_3D (                                               ---3D Assisting Sonographer from [Echo].[dbo].[A_Report], [dbo].[A_ReportFinding], [dbo].[D_FindingCode]
+		AND DFC.CodingScheme != 'PROFILE TO MOVE_'           
+/* ============================================================
+   CTE Name   : Assist_3D
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : 3D Assisting Sonographer
+   ============================================================ */
+), Assist_3D (                                              
 	PerformedProcedureID
 	, Assist3D_FC
 	, Assist3D_Lbl
@@ -259,17 +347,23 @@ WITH study_image_cnt (                                       ---Image count perf
 		, ARF.FindingCode
 		,DFC.FindingCodeText as Teaching3D_Lbl
 		,ARF.[AuxiliaryText] as Teaching3D_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
+		, [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('SU-0331', 'SU-0338', 'SU-0344', 'SU-0359', 'SU-0381' )
 		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'           ---End of 3D Assisting Sonographer
-), Stat_Exam (                                               ---STAT Exam from Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+		AND DFC.CodingScheme != 'PROFILE TO MOVE_'           
+/* ============================================================
+   CTE Name   : Stat_Exam 
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : STAT Exam from [ISCV_ECHOSL].[dbo].[A_Report] & [ISCV_ECHOSL].[dbo].[A_ReportFinding]
+   ============================================================ */
+), Stat_Exam (                                               
 	PerformedProcedureID
 	, Stat_FC
 	, Stat_Val
@@ -280,8 +374,8 @@ WITH study_image_cnt (                                       ---Image count perf
 			WHEN ARF.FindingCode IN ('SU-0253', 'ACV-0629') THEN 'STAT'
 			WHEN ARF.FindingCode IN ('SU-0392', 'ACV-0630') THEN 'STAT ON CALL'
 		  END as STAT
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
@@ -290,8 +384,14 @@ WITH study_image_cnt (                                       ---Image count perf
 			, 'SU-0392'
 			, 'ACV-0629'
 			, 'ACV-0630'
-			)                                              ---End of STAT Exam
- ), FC_Exam_Location (                                     ---Exam Location by FindingCode from Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]                  
+			)                                             
+/* ============================================================
+   CTE Name   : FC_Exam_Location
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Exam Location by FindingCode
+   ============================================================ */
+ ), FC_Exam_Location (                                                   
 	PerformedProcedureID 
 	, Loc_FC
 	, Loc_Val
@@ -304,8 +404,8 @@ WITH study_image_cnt (                                       ---Image count perf
 			WHEN ARF.FindingCode = 'SU-0396' THEN 'Colonial Square'
 			WHEN ARF.FindingCode = 'SU-0315' THEN 'LVAD Clinic'
 		  END as Location
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
@@ -314,8 +414,14 @@ WITH study_image_cnt (                                       ---Image count perf
 			, 'SU-0390'
 			, 'SU-0396'
 			, 'SU-0315'
-			)                                                ---End of Exam Location by FindingCode
- ), FC_Research (                                            ---FindingCode Research from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]           
+			)                                                
+/* ============================================================
+   CTE Name   : FC_Research
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode Research
+   ============================================================ */
+ ), FC_Research (                                                    
 	PerformedProcedureID 
 	, Res_FC
 	, Res_Val
@@ -323,23 +429,29 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		, ARF.FindingCode
 		, 'Research' as Res_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ( 'SU-0252'
 			, 'ACV-0637'
-			)                                                ---End of FindingCode Research 
- ), FC_Contrast (                                            ---FindingCode Contrast from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding] 
+			)                                             
+/* ============================================================
+   CTE Name   : FC_Contrast
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode Contrast
+   ============================================================ */
+ ), FC_Contrast (                                            
 	PerformedProcedureID
 	, Contrast_Val
 	) as (
 	SELECT DISTINCT AR.[StudyIdk]
 		, 'Contrast' as Contrast_Ind
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
@@ -356,8 +468,14 @@ WITH study_image_cnt (                                       ---Image count perf
 			,'ACV-0615'        
 			,'SC-028'          
 			,'SU-0050'         
-			)                                               ---End of FindingCode Contrast
- ), FC_Contrast_AT (                                        ---FindingCode Contrast-Apical Thrombus from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+			)                                              
+/* ============================================================
+   CTE Name   : FC_Contrast_AT
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode Contrast-Apical Thrombus
+   ============================================================ */
+ ), FC_Contrast_AT (                                        
 	PerformedProcedureID
 	, Contrast_FC
 	, Contrast_Val
@@ -365,8 +483,8 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		, ARF.FindingCode
 		, 'Contrast - Apical Thrombus' as Contrast_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
@@ -374,8 +492,14 @@ WITH study_image_cnt (                                       ---Image count perf
 		AND ARF.FindingCode IN ( 'ACV-0622'
 			,'SC-033'          
 			,'SC-065'          
-   			)                                               ---End of FindingCode Contrast-Apical Thrombus
- ), FC_Contrast_LV (                                        ---FindingCode Contrast-LV from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+   			)                                               
+/* ============================================================
+   CTE Name   : FC_Contrast_LV
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode Contrast-LV
+   ============================================================ */
+ ), FC_Contrast_LV (                                        
 	PerformedProcedureID
 	, Contrast_FC
 	, Contrast_Val
@@ -383,14 +507,20 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		, ARF.FindingCode
 		, 'Contrast - LV fx' as Contrast_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
-		AND ARF.FindingCode IN ('SC-032', 'SC-064' )        ---End of FindingCode Contrast-LV
- ), FC_Contrast_IC (                                        ---FindingCode Contrast-Image Quality from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+		AND ARF.FindingCode IN ('SC-032', 'SC-064' )       
+/* ============================================================
+   CTE Name   : FC_Contrast_IC
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode Contrast-Image Quality
+   ============================================================ */
+ ), FC_Contrast_IC (                                        
 	PerformedProcedureID
 	, Contrast_FC
 	, Contrast_Val
@@ -398,8 +528,8 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		, ARF.FindingCode
 		, 'Contrast - Image Quality' as Contrast_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
@@ -407,8 +537,14 @@ WITH study_image_cnt (                                       ---Image count perf
 		AND ARF.FindingCode IN ( 'ACV-0621'        
 			,'AD-1332'         
 			,'AD-1333'         
-   			)                                               ---End of FindingCode Contrast-Image Quality
- ), FC_Contrast_Sep (                                       ---FindingCode Contrast-Septum from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+   			)                                              
+/* ============================================================
+   CTE Name   : FC_Contrast_Sep
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode Contrast-Septum
+   ============================================================ */
+ ), FC_Contrast_Sep (                                      
 	PerformedProcedureID
 	, Contrast_FC
 	, Contrast_Val
@@ -416,14 +552,20 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		, ARF.FindingCode
 		, 'Contrast - Septum' as Contrast_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
-		AND ARF.FindingCode = 'AT-0062'                     ---End of FindingCode Contrast-Septum         
- ), FC_Contrast_Sal (                                       ---FindingCode Contrast-Saline from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+		AND ARF.FindingCode = 'AT-0062'                   
+/* ============================================================
+   CTE Name   : FC_Contrast_Sal
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode Contrast-Saline
+   ============================================================ */
+ ), FC_Contrast_Sal (                                       
 	PerformedProcedureID
 	, Contrast_FC
 	, Contrast_Val
@@ -431,16 +573,22 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		, ARF.FindingCode
 		, 'Contrast - Saline' as Contrast_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
 		AND ARF.FindingCode IN ('ACV-0615'        
 			,'SC-028'                
-			)                                               ---End of FindingCode Contrast-Saline
- ), FC_Contrast_TEE (                                       ---FindingCode Contrast w. FindingCode from [Echo].[dbo].[A_Report] & [dbo].[A_ReportFinding]
+			)                                            
+/* ============================================================
+   CTE Name   : FC_Contrast_TEE
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode Contrast w. FindingCode
+   ============================================================ */
+ ), FC_Contrast_TEE (                                     
 	PerformedProcedureID
 	, Contrast_FC
 	, Contrast_Val
@@ -448,14 +596,20 @@ WITH study_image_cnt (                                       ---Image count perf
 	SELECT AR.[StudyIdk]
 		, ARF.FindingCode
 		, 'Contrast' as Contrast_Val
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
+	FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		, [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF
 	WHERE AR.Recency = 'CURRENT'
 		AND AR.StudyIdk = ARF.StudyIdk
 		AND AR.ReportVersion = ARF.ReportVersion
 		AND AR.LanguageIdk = ARF.LanguageIdk
-		AND ARF.FindingCode = 'SU-0050'                     ---End of FindingCode Contrast w. FindingCode      
- ), FC_AorticStenosis_Severity (                            ---FindingCode for AorticStenosis with Severity from [Echo].[dbo].[A_Report] & multiple joins
+		AND ARF.FindingCode = 'SU-0050'                     
+/* ============================================================
+   CTE Name   : FC_AorticStenosis_Severity
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode for AorticStenosis with Severity
+   ============================================================ */
+ ), FC_AorticStenosis_Severity (                            
 	PerformedProcedureID
 	, AorticStenosis_FC
 	, AS_Text
@@ -465,14 +619,14 @@ WITH study_image_cnt (                                       ---Image count perf
 		, ARF.FindingCode
     , 'Aortic Stenosis Severity' as FindingCodeText
     , LTRIM(DQL.Qualifier) as Severity
-  FROM [Echo].[dbo].[A_Report] AR
-		INNER JOIN [Echo].[dbo].[A_ReportFinding] ARF ON AR.StudyIdk = ARF.StudyIdk
+  FROM [ISCV_ECHOSL].[dbo].[A_Report] AR
+		INNER JOIN [ISCV_ECHOSL].[dbo].[A_ReportFinding] ARF ON AR.StudyIdk = ARF.StudyIdk
 		  AND AR.ReportVersion = ARF.ReportVersion
 		  AND AR.LanguageIdk = ARF.LanguageIdk
-    INNER JOIN [Echo].[dbo].[D_FindingCode] DFC ON ARF.CodingScheme = DFC.CodingScheme
+    INNER JOIN [ISCV_ECHOSL].[dbo].[D_FindingCode] DFC ON ARF.CodingScheme = DFC.CodingScheme
       AND ARF.FindingCode = DFC.FindingCode
       AND ARF.LanguageIdk = DFC.LanguageIdk
-    INNER JOIN [Echo].[dbo].[D_QualifierList] DQL ON ARF.CodingScheme = DQL.CodingScheme
+    INNER JOIN [ISCV_ECHOSL].[dbo].[D_QualifierList] DQL ON ARF.CodingScheme = DQL.CodingScheme
       AND ARF.FindingCode = DQL.FindingCode
       AND ARF.QualifierIdk = DQL.QualifierIdk
   WHERE AR.Recency = 'CURRENT'
@@ -486,8 +640,14 @@ WITH study_image_cnt (                                       ---Image count perf
       OR
       ( DQL.FindingCode = 'ACV-0212'
         AND DQL.QualifierIdk >= 4)
-    )                                                        ---End of FindingCode for AorticStenosis with Severity
- ), FC_TricuspidRegurgitation (                              ---FindingCode for Tricuspid Regurgitation with Severity from [Echo].[dbo].[A_Report] & multiple joins
+    )                                                        
+/* ============================================================
+   CTE Name   : FC_TricuspidRegurgitation
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : FindingCode for Tricuspid Regurgitation with Severity
+   ============================================================ */
+ ), FC_TricuspidRegurgitation (                              
 	PerformedProcedureID
 	, TricuspidRegurgitation_FC
 	, TR_Text
@@ -514,32 +674,14 @@ WITH study_image_cnt (                                       ---Image count perf
     AND (
           DQL.FindingCode = 'ACV-0764'
           AND DQL.QualifierIdk = 6
-        )                                                    ---End of FindingCode for Tricuspid Regurgitation with Severity
- )
- /*
- , DSE_Study (
-    PerformedProcedureID
-    , DSEFC
-    , DSEDescription
-    , ProcRank
- ) as (
-    SELECT AR.[StudyIdk]
-		, ARF.FindingCode as DobutamineStressTestFC
-		, DFC.FindingCodeText as DSEText
-    , ROW_NUMBER() OVER(PARTITION BY AR.[StudyIdk]
-                                 ORDER BY ARF.SequenceInReport ASC) AS rank
-	FROM [Echo].[dbo].[A_Report] AR
-		, [Echo].[dbo].[A_ReportFinding] ARF
-		, [Echo].[dbo].[D_FindingCode] DFC
-	WHERE AR.Recency = 'CURRENT'
-		AND AR.StudyIdk = ARF.StudyIdk
-		AND AR.ReportVersion = ARF.ReportVersion
-		AND AR.LanguageIdk = ARF.LanguageIdk
-		AND ARF.FindingCode IN ('SU-0401', 'SU-0402' )
-		AND ARF.FindingCode = DFC.FindingCode
-		AND DFC.CodingScheme != 'PROFILE TO MOVE_'
- )*/ 
-  , Study_Measures as (										---ISCV Study Measures from [Echo].[dbo].[A_StudyInstance] & multiple tables 						
+        )                                                    
+/* ============================================================
+   CTE Name   : Study_Measures
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : ISCV Study Measures
+   ============================================================ */
+ ), Study_Measures as (																
 	SELECT ASI.[StudyIdk] AS PerformedProcedureID
 		, MIN(CASE AMA.[MeasCalcBaseIdk] WHEN 6838 THEN ROUND(AMA.[Value], 4) END) AS ISCV_BMI_VALUE
 		, MIN(CASE AMA.[MeasCalcBaseIdk] WHEN 6838 THEN DU.[UnitCV] END) AS ISCV_BMI_Unit
@@ -581,12 +723,12 @@ WITH study_image_cnt (                                       ---Image count perf
 		, MIN(CASE AMA.[MeasCalcBaseIdk] WHEN 5271 THEN DU.[UnitCV] END) AS ISCV_FS_Unit
 		, MIN(CASE AMA.[MeasCalcBaseIdk] WHEN 5270 THEN ROUND(AMA.[Value], 4) END) AS ISCV_EF_Tiech
 		, MIN(CASE AMA.[MeasCalcBaseIdk] WHEN 5270 THEN DU.[UnitCV] END) AS ISCV_EF_Tiech_Unit
-	FROM [Echo].[dbo].[A_StudyInstance] ASI
-		, [Echo].[dbo].[A_Study] AST
-		, [Echo].[dbo].[A_MeasAbstract] AMA
-		, [Echo].[dbo].[D_MeasCalcBase] DMCB
-		, [Echo].[dbo].[D_Unit]  DU
-		, [Echo].[dbo].[D_MeasCalcLabel] DMCL
+	FROM [ISCV_ECHOSL].[dbo].[A_StudyInstance] ASI
+		, [ISCV_ECHOSL].[dbo].[A_Study] AST
+		, [ISCV_ECHOSL].[dbo].[A_MeasAbstract] AMA
+		, [ISCV_ECHOSL].[dbo].[D_MeasCalcBase] DMCB
+		, [ISCV_ECHOSL].[dbo].[D_Unit]  DU
+		, [ISCV_ECHOSL].[dbo].[D_MeasCalcLabel] DMCL
 
 	WHERE ASI.StudyIdk = AST.StudyIdk
 		AND AST.StudyIdk = AMA.StudyIdk
@@ -595,12 +737,15 @@ WITH study_image_cnt (                                       ---Image count perf
 		AND DMCB.UnitIdk = DU.UnitIdk
 		AND DMCB.MeasCalcBaseIdk = DMCL.MeasCalcBaseIdk
 		AND DMCL.LanguageIdk = 1
---    AND ASI.StudyStartDateTime BETWEEN '20220101' AND '20220701'
-
   GROUP BY ASI.[StudyIdk]
- )                                                           ---End ISCV Study Measures
-
-SELECT DISTINCT                                              --------Beginning of SELECT statement (aka future datasource)
+ )                                                          
+/* ============================================================
+   CTE Name   : SELECT statement (data source for Power BI reports)
+   Author     : Catherine Bartholomew
+   Created On : 2026-06-29
+   Purpose    : Beginning of SELECT statement (aka future data source for Power BI reports)
+   ============================================================ */
+SELECT DISTINCT                                             
 	ES.[PerformedProcedureID]
   ,ES.[StudyConfig4] AS FIN
   ,ES.[StudyConfig5] AS ACCESSION
@@ -707,9 +852,9 @@ SELECT DISTINCT                                              --------Beginning o
   , FTR.TR_Severity as Tricuspid_Regurgitation
 
 FROM 
-  [DataMining].[dbo].[EchoStudies] AS ES
+  [ISCV_DATAMININGSL].[dbo].[EchoStudies] AS ES
  INNER JOIN Report1_Signed R1S ON ES.PerformedProcedureID = R1S.PerformedProcedureID
-  LEFT OUTER JOIN [DataMining].[dbo].[EchoProcedureReason] EPR ON ES.EchoReasonForStudyID = EPR.EchoReasonForStudyID
+  LEFT OUTER JOIN [ISCV_DATAMININGSL].[dbo].[EchoProcedureReason] EPR ON ES.EchoReasonForStudyID = EPR.EchoReasonForStudyID
 	LEFT OUTER JOIN study_image_cnt SIC ON ES.PerformedProcedureID = SIC.PerformedProcedureID
 	LEFT OUTER JOIN study_end_date SED ON ES.PerformedProcedureID = SED.PerformedProcedureID
 	LEFT OUTER JOIN first_image_date FID ON ES.PerformedProcedureID = FID.PerformedProcedureID
@@ -736,15 +881,10 @@ FROM
 	LEFT OUTER JOIN FC_Contrast_TEE FCTEE ON ES.PerformedProcedureID = FCTEE.PerformedProcedureID
   LEFT OUTER JOIN FC_TricuspidRegurgitation FTR ON ES.PerformedProcedureID = FTR.PerformedProcedureID
   LEFT OUTER JOIN FC_AorticStenosis_Severity FASS ON ES.PerformedProcedureID = FASS.PerformedProcedureID
---  LEFT OUTER JOIN DSE_Study DSES ON ES.PerformedProcedureID = DSES.PerformedProcedureID
---    AND DSES.ProcRank = 1
   LEFT OUTER JOIN Study_Measures SM ON ES.PerformedProcedureID = SM.PerformedProcedureID
 
 WHERE ES.[ProcedureStartDate] BETWEEN '20230101' AND GETDATE()
 	AND ES.[ProcedureStatus] = 'Final'
 	AND ES.InstitutionID in ('205','1') --205 --PEDS --1 (1 is for Adults)
 	AND ES.PrimaryStudyFlag = 1
-		
---  ORDER BY ES.PerformedProcedureID
---  , ES.[PatientName]
---  , ES.[StudyConfig4]
+
